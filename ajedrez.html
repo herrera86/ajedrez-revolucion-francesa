@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Ajedrez: Revolución Francesa</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f4f4;
+      text-align: center;
+    }
+    #tablero {
+      display: grid;
+      grid-template-columns: repeat(8, 60px);
+      grid-template-rows: repeat(8, 60px);
+      margin: 20px auto;
+      border: 2px solid black;
+    }
+    .casilla {
+      width: 60px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .negra {
+      background-color: #769656;
+    }
+    .blanca {
+      background-color: #eeeed2;
+    }
+    .seleccionada {
+      outline: 3px solid red;
+    }
+    .pieza img {
+      width: 48px;
+      height: 48px;
+      pointer-events: none;
+    }
+    #estado {
+      font-weight: bold;
+      margin-top: 10px;
+    }
+    @keyframes parpadeo {
+      0%, 100% { color: red; }
+      50% { color: black; }
+    }
+    .mensaje-jaque-mate {
+      font-size: 24px;
+      margin-top: 10px;
+      animation: parpadeo 1s infinite;
+    }
+  </style>
+</head>
+<body>
+  <h1>Ajedrez: Revolución Francesa</h1>
+  <p>Haz clic en una ficha y luego en la casilla destino para moverla según las reglas del ajedrez.</p>
+  <div id="tablero"></div>
+  <div id="estado"></div>
+  <button onclick="reiniciarJuego()">Reiniciar juego</button>
+
+  <script>
+    let turno = "w";
+    let juegoFinalizado = false;
+
+    function reiniciarJuego() {
+      location.reload();
+    }
+
+    function reySigueEnJuego(color) {
+      for (let fila = 0; fila < 8; fila++) {
+        for (let col = 0; col < 8; col++) {
+          if (inicial[fila][col] === `${color}_king`) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    const tablero = document.getElementById("tablero");
+    const estado = document.getElementById("estado");
+    let seleccionada = null;
+
+    const nombres = {
+      "w_king": "Rey",
+      "w_queen": "Reina",
+      "w_rook": "Torre",
+      "w_knight": "Caballo",
+      "w_bishop": "Alfil",
+      "w_pawn": "Peón",
+      "b_king": "Rey",
+      "b_queen": "Reina",
+      "b_rook": "Torre",
+      "b_knight": "Caballo",
+      "b_bishop": "Alfil",
+      "b_pawn": "Peón"
+    };
+
+const imagenes = {
+      "w_king": "https://1.bp.blogspot.com/-tIQS4nnonSg/Txq3W-vcuTI/AAAAAAAABqw/kdwpMBoWmH8/s1600/Louis-XVI_1775_JS-Duplessis.jpg",
+      "w_queen": "https://www.biografiasyvidas.com/biografia/m/fotos/maria_antonieta_5.jpg",
+      "w_rook": "https://i.pinimg.com/originals/6f/68/d1/6f68d1c1730927dcdb438aa5fc0db5e7.jpg",
+      "w_knight": "https://i.pinimg.com/originals/7f/5c/4a/7f5c4a0fce4975021ab9ae9b4f58c43e.jpg",
+      "w_bishop": "https://i.pinimg.com/736x/cf/f4/cf/cff4cfefadb7df4cfd525886bfdce1d9.jpg",
+      "w_pawn": "https://i.pinimg.com/736x/61/48/03/61480314a7f5e68242ca2304be0d5ca2--cacciatore-napoleonic-wars.jpg",
+      "b_king": "https://assets.mycast.io/actor_images/actor-napoleon-bonaparte-599671_large.jpg?1668969906",
+      "b_queen": "https://www.thepatwalk.com/wp-content/uploads/2019/08/Empress_Eugenie_1854.jpg",
+      "b_rook": "https://i.pinimg.com/736x/7e/e9/0c/7ee90c63e2f632f506ca3e2d2bc2d986--military-history-naples.jpg",
+      "b_knight": "https://i.pinimg.com/736x/9b/4b/77/9b4b778fed0cd1fa5a3ef7165d799a18.jpg",
+      "b_bishop": "https://lewis-clark.org/media/lctoday/artillerist-haynes.jpg",
+      "b_pawn": "https://warfarehistorynetwork.com/wp-content/uploads/2022/05/M-Win22-Fleurus-2-crop-474x900.jpg"
+    };
+
+    const inicial = [
+      ["b_rook","b_knight","b_bishop","b_queen","b_king","b_bishop","b_knight","b_rook"],
+      ["b_pawn","b_pawn","b_pawn","b_pawn","b_pawn","b_pawn","b_pawn","b_pawn"],
+      ["", "", "", "", "", "", "", ""],
+      ["", "", "", "", "", "", "", ""],
+      ["", "", "", "", "", "", "", ""],
+      ["", "", "", "", "", "", "", ""],
+      ["w_pawn","w_pawn","w_pawn","w_pawn","w_pawn","w_pawn","w_pawn","w_pawn"],
+      ["w_rook","w_knight","w_bishop","w_queen","w_king","w_bishop","w_knight","w_rook"]
+    ];
+
+    function crearImagen(pieza) {
+      const img = document.createElement("img");
+      img.src = imagenes[pieza];
+      img.alt = nombres[pieza];
+      img.title = nombres[pieza];
+      return img;
+    }
+
+    function esMovimientoValido(pieza, origen, destino) {
+  const [origenFila, origenCol] = origen;
+  const [destinoFila, destinoCol] = destino;
+  const tipo = pieza.split("_")[1];
+  const direccion = pieza[0] === "w" ? -1 : 1;
+  const deltaFila = destinoFila - origenFila;
+  const deltaCol = destinoCol - origenCol;
+  const destinoPieza = inicial[destinoFila][destinoCol];
+
+  if (destinoPieza && destinoPieza[0] === pieza[0]) return false;
+
+  switch (tipo) {
+    case "pawn":
+      if (deltaCol === 0 && !destinoPieza) {
+        if (deltaFila === direccion) return true;
+        if ((pieza[0] === "w" && origenFila === 6 || pieza[0] === "b" && origenFila === 1) && deltaFila === 2 * direccion && !inicial[origenFila + direccion][origenCol]) return true;
+      } else if (Math.abs(deltaCol) === 1 && deltaFila === direccion && destinoPieza) {
+        return true;
+      }
+      return false;
+    case "rook":
+      if (deltaFila !== 0 && deltaCol === 0 || deltaFila === 0 && deltaCol !== 0) {
+        return caminoLibre(origen, destino);
+      }
+      return false;
+    case "knight":
+      return Math.abs(deltaFila * deltaCol) === 2;
+    case "bishop":
+      if (Math.abs(deltaFila) === Math.abs(deltaCol)) {
+        return caminoLibre(origen, destino);
+      }
+      return false;
+    case "queen":
+      if (deltaFila === 0 || deltaCol === 0 || Math.abs(deltaFila) === Math.abs(deltaCol)) {
+        return caminoLibre(origen, destino);
+      }
+      return false;
+    case "king":
+      return Math.abs(deltaFila) <= 1 && Math.abs(deltaCol) <= 1;
+  }
+}
+
+function caminoLibre(origen, destino) {
+  const [of, oc] = origen;
+  const [df, dc] = destino;
+  const pasoFila = Math.sign(df - of);
+  const pasoCol = Math.sign(dc - oc);
+  let f = of + pasoFila;
+  let c = oc + pasoCol;
+
+  while (f !== df || c !== dc) {
+    if (inicial[f][c]) return false;
+    f += pasoFila;
+    c += pasoCol;
+  }
+  return true;
+}
+
+function jugadorTieneMovimientos(color) {
+  for (let fila = 0; fila < 8; fila++) {
+    for (let col = 0; col < 8; col++) {
+      const pieza = inicial[fila][col];
+      if (pieza && pieza[0] === color) {
+        for (let df = 0; df < 8; df++) {
+          for (let dc = 0; dc < 8; dc++) {
+            if (esMovimientoValido(pieza, [fila, col], [df, dc])) {
+              const backup = inicial[df][dc];
+              inicial[df][dc] = pieza;
+              inicial[fila][col] = "";
+              const enJaque = reyEnJaque(color);
+              inicial[fila][col] = pieza;
+              inicial[df][dc] = backup;
+              if (!enJaque) return true;
+            }
+          }
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function reyEnJaque(color) {
+  let reyFila, reyCol;
+  for (let fila = 0; fila < 8; fila++) {
+    for (let col = 0; col < 8; col++) {
+      if (inicial[fila][col] === `${color}_king`) {
+        reyFila = fila;
+        reyCol = col;
+      }
+    }
+  }
+  const enemigo = color === "w" ? "b" : "w";
+  for (let fila = 0; fila < 8; fila++) {
+    for (let col = 0; col < 8; col++) {
+      const pieza = inicial[fila][col];
+      if (pieza && pieza[0] === enemigo) {
+        if (esMovimientoValido(pieza, [fila, col], [reyFila, reyCol])) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function manejarClick(fila, col) {
+  if (juegoFinalizado || !reySigueEnJuego("w") || !reySigueEnJuego("b")) {
+    juegoFinalizado = true;
+    estado.textContent = "Juego detenido: el rey ha sido eliminado.";
+    return;
+  }
+
+  if (seleccionada) {
+    const [sf, sc] = seleccionada;
+    const pieza = inicial[sf][sc];
+    if (pieza[0] !== turno) {
+      seleccionada = null;
+      dibujarTablero();
+      return;
+    }
+    if (esMovimientoValido(pieza, [sf, sc], [fila, col])) {
+      const destino = inicial[fila][col];
+      if (!destino || destino[0] !== turno) {
+        inicial[fila][col] = pieza;
+        inicial[sf][sc] = "";
+        turno = turno === "w" ? "b" : "w";
+      }
+    }
+    seleccionada = null;
+    dibujarTablero();
+  } else if (inicial[fila][col] && inicial[fila][col][0] === turno) {
+    seleccionada = [fila, col];
+    const casillas = document.querySelectorAll(".casilla");
+    casillas.forEach(c => c.classList.remove("seleccionada"));
+    const index = fila * 8 + col;
+    casillas[index].classList.add("seleccionada");
+  }
+}
+
+dibujarTablero = function () {
+  tablero.innerHTML = "";
+  for (let fila = 0; fila < 8; fila++) {
+    for (let col = 0; col < 8; col++) {
+      const casilla = document.createElement("div");
+      casilla.className = "casilla " + ((fila + col) % 2 === 0 ? "blanca" : "negra");
+      casilla.addEventListener("click", () => manejarClick(fila, col));
+      const pieza = inicial[fila][col];
+      if (pieza) {
+        const contenedor = document.createElement("div");
+        contenedor.classList.add("pieza");
+        contenedor.appendChild(crearImagen(pieza));
+        casilla.appendChild(contenedor);
+      }
+      tablero.appendChild(casilla);
+    }
+  }
+
+  const enJaque = reyEnJaque(turno);
+  const sinMovimientos = !jugadorTieneMovimientos(turno);
+
+  if (enJaque && sinMovimientos) {
+    const sonido = document.getElementById("sonidoVictoria");
+    if (sonido && typeof sonido.play === "function") {
+      sonido.currentTime = 0;
+      sonido.play().catch(e => {
+        console.log("El navegador bloqueó el sonido:", e);
+      });
+    }
+    estado.innerHTML = `<span class='mensaje-jaque-mate'>¡Jaque mate! ${turno === 'w' ? 'Negras' : 'Blancas'} ganan.</span>`;
+    juegoFinalizado = true;
+  } else if (enJaque) {
+    estado.textContent = `¡Jaque al rey ${turno === 'w' ? 'blanco' : 'negro'}!`;
+  } else {
+    estado.textContent = `Turno de ${turno === 'w' ? 'blancas' : 'negras'}`;
+  }
+}
+
+dibujarTablero();
+
+  </script>
+  <audio id="sonidoVictoria" preload="auto">
+    <source src="https://www.bing.com/ck/a?!&&p=0e9bde2726097033eda19d7facc051668258cc0599ea9d046c2cea5e741ac1eaJmltdHM9MTc1MzkyMDAwMA&ptn=3&ver=2&hsh=4&fclid=23b0d4ce-16e2-66c7-3034-c73c17fe6793&u=a1L3ZpZGVvcy9yaXZlcnZpZXcvcmVsYXRlZHZpZGVvP3E9c29uaWRvK2RlK2NhbXBhbmEmJm1pZD1EQjg4ODQwNTNDQzk5N0M4N0FBN0RCODg4NDA1M0NDOTk3Qzg3QUE3JkZPUk09VkFNR1pD&ntb=1">
+    Tu navegador no soporta el audio.
+  </audio>
+</body>
+</html>
